@@ -1,0 +1,39 @@
+name: Analyze IPO
+
+on:
+  workflow_dispatch:
+    inputs:
+      company:
+        description: "Company name and exchange"
+        required: true
+        type: string
+      pdf_url:
+        description: "Direct link to the prospectus PDF (optional)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run the agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COMPANY: ${{ inputs.company }}
+          PDF_URL: ${{ inputs.pdf_url }}
+        run: python ipo_agent.py "$COMPANY" ${PDF_URL:+--pdf "$PDF_URL"}
+      - name: Show the report
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipo-report
+          path: report.md
